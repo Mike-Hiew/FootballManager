@@ -31,9 +31,11 @@ describe('ĐT đặt lại mật khẩu thành viên', () => {
     expect(await verifyPassword(u.passwordHash, 'sanbong789')).toBe(true);
     expect((await prisma.session.findMany({ where: { userId: 'u-p9' } })).map((s) => s.id)).toEqual(['s-a']);
 
-    // hết buộc đổi → tự đổi phải nhập đúng mật khẩu hiện tại
-    await expectStatus(auth.changePassword(me, 's-a', { password: 'khac12345', confirm: 'khac12345' }), 422);
-    await auth.changePassword(me, 's-a', { current: 'sanbong789', password: 'khac12345', confirm: 'khac12345' });
+    // tự đổi ở "Của tôi": không cần mật khẩu cũ, nhưng phải khác mật khẩu hiện tại
+    await expectStatus(auth.changePassword(me, 's-a', { password: 'sanbong789', confirm: 'sanbong789' }), 422);
+    await auth.changePassword(me, 's-a', { password: 'khac12345', confirm: 'khac12345' });
+    u = await prisma.user.findUniqueOrThrow({ where: { id: 'u-p9' } });
+    expect(await verifyPassword(u.passwordHash, 'khac12345')).toBe(true);
   });
 
   it('để trống → sinh mật khẩu tạm 8 ký tự; mật khẩu yếu bị từ chối', async () => {

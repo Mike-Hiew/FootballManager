@@ -5,16 +5,10 @@ import { useRouter } from 'next/navigation';
 import { changePasswordAction, logoutAction, setMemberPasswordAction } from '@/app/actions';
 import { Modal } from './ui';
 
-/**
- * Popup bắt buộc đổi mật khẩu khi đăng nhập bằng mật khẩu ĐT/admin đặt hộ.
- * Không đóng được; chỉ có thể đổi xong hoặc đăng xuất.
- */
-export function ForceChangePassword() {
-  const router = useRouter();
-  const [done, setDone] = useState(false);
+/** Form mật khẩu mới + nhập lại; dùng chung cho popup bắt buộc và nút Đổi mật khẩu ở Của tôi. */
+function PasswordForm({ id, intro, onDone, secondary }: { id: string; intro: string; onDone: () => void; secondary: React.ReactNode }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  if (done) return null;
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -26,30 +20,65 @@ export function ForceChangePassword() {
     const r = await changePasswordAction({ password, confirm });
     setBusy(false);
     if (!r.ok) return setErr(r.error);
-    setDone(true);
-    router.refresh();
+    onDone();
   };
   return (
+    <form onSubmit={submit} id={id}>
+      <p className="muted" style={{ marginTop: 0 }}>{intro}</p>
+      <div className="field">
+        <label htmlFor={`${id}-npw`}>Mật khẩu mới</label>
+        <input id={`${id}-npw`} name="password" type="password" autoComplete="new-password" required autoFocus />
+      </div>
+      <div className="field">
+        <label htmlFor={`${id}-npw2`}>Nhập lại mật khẩu mới</label>
+        <input id={`${id}-npw2`} name="confirm" type="password" autoComplete="new-password" required />
+      </div>
+      <div className="err" role="alert">{err}</div>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
+        {secondary}
+        <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Đổi mật khẩu'}</button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Popup bắt buộc đổi mật khẩu khi đăng nhập bằng mật khẩu ĐT/admin đặt hộ.
+ * Không đóng được; chỉ có thể đổi xong hoặc đăng xuất.
+ */
+export function ForceChangePassword() {
+  const router = useRouter();
+  const [done, setDone] = useState(false);
+  if (done) return null;
+  return (
     <Modal title="Đổi mật khẩu" locked onClose={() => {}} wide={420}>
-      <form onSubmit={submit} id="forcePw">
-        <p className="muted" style={{ marginTop: 0 }}>
-          Mật khẩu của bạn vừa được đội trưởng (hoặc quản trị viên) đặt lại. Hãy đặt mật khẩu mới của riêng bạn để tiếp tục.
-        </p>
-        <div className="field">
-          <label htmlFor="npw">Mật khẩu mới</label>
-          <input id="npw" name="password" type="password" autoComplete="new-password" required autoFocus />
-        </div>
-        <div className="field">
-          <label htmlFor="npw2">Nhập lại mật khẩu mới</label>
-          <input id="npw2" name="confirm" type="password" autoComplete="new-password" required />
-        </div>
-        <div className="err" role="alert">{err}</div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-          <button type="button" className="btn ghost" onClick={() => logoutAction()}>Đăng xuất</button>
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Đổi mật khẩu'}</button>
-        </div>
-      </form>
+      <PasswordForm
+        id="forcePw"
+        intro="Mật khẩu của bạn vừa được đội trưởng (hoặc quản trị viên) đặt lại. Hãy đặt mật khẩu mới của riêng bạn để tiếp tục."
+        onDone={() => { setDone(true); router.refresh(); }}
+        secondary={<button type="button" className="btn ghost" onClick={() => logoutAction()}>Đăng xuất</button>}
+      />
     </Modal>
+  );
+}
+
+/** Nút Đổi mật khẩu ở màn Của tôi — không cần nhập mật khẩu cũ. */
+export function ChangePasswordButton({ className = 'btn sm', onDone }: { className?: string; onDone?: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)}>Đổi mật khẩu</button>
+      {open && (
+        <Modal title="Đổi mật khẩu" onClose={() => setOpen(false)} wide={420}>
+          <PasswordForm
+            id="changePw"
+            intro="Đặt mật khẩu mới cho tài khoản của bạn. Các thiết bị khác sẽ bị đăng xuất."
+            onDone={() => { setOpen(false); onDone?.(); }}
+            secondary={<button type="button" className="btn" onClick={() => setOpen(false)}>Huỷ</button>}
+          />
+        </Modal>
+      )}
+    </>
   );
 }
 

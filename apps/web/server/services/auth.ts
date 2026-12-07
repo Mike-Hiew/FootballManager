@@ -105,19 +105,19 @@ export async function resetPassword(token: string, password: string) {
 }
 
 export const changePasswordSchema = z
-  .object({ current: z.string().optional(), password: passwordSchema, confirm: z.string() })
+  .object({ password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { message: 'Mật khẩu nhập lại không khớp', path: ['confirm'] });
 
 /**
- * Tự đổi mật khẩu. Khi đang bị buộc đổi (mật khẩu do ĐT/admin đặt hộ) thì không cần nhập mật khẩu cũ —
- * người dùng vừa đăng nhập bằng chính mật khẩu đó. Các phiên khác bị đăng xuất, phiên hiện tại giữ nguyên.
+ * Đổi mật khẩu của chính mình — không cần mật khẩu cũ (đã đăng nhập là đủ).
+ * Dùng cho cả popup bắt buộc (sau khi ĐT/admin đặt hộ) và nút Đổi mật khẩu ở "Của tôi".
+ * Các phiên khác bị đăng xuất, phiên hiện tại giữ nguyên.
  */
 export async function changePassword(user: SessionUser, sessionId: string, raw: unknown) {
   const p = changePasswordSchema.safeParse(raw);
   if (!p.success) throw invalid(zodMessage(p.error));
-  const u = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true, mustChangePassword: true } });
-  if (!u.mustChangePassword && !(p.data.current && (await verifyPassword(u.passwordHash, p.data.current)))) throw invalid('Mật khẩu hiện tại không đúng');
-  if (await verifyPassword(u.passwordHash, p.data.password)) throw invalid('Mật khẩu mới phải khác mật khẩu được cấp');
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
+  if (await verifyPassword(u.passwordHash, p.data.password)) throw invalid('Mật khẩu mới phải khác mật khẩu hiện tại');
   await prisma.$transaction([
     prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(p.data.password), mustChangePassword: false, lockedUntil: null } }),
     prisma.session.deleteMany({ where: { userId: user.id, id: { not: sessionId } } }),

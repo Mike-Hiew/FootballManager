@@ -12,14 +12,16 @@ import { byKick, isPlayed, isSettled, seasonOf } from '@/lib/season';
 import { setAttendanceAction } from '@/app/actions';
 import { PushPrompt } from '../Pwa';
 import { PaymentReminders } from '../PaymentReminders';
+import { ChangePasswordButton } from '../ChangePassword';
 
 /** Màn Của tôi (BRD 8.4). */
 export function MeView({ duesMonths }: { duesMonths: string[] }) {
-  const { view, byId, canEdit, act, teamId } = useTeam();
+  const { view, byId, canEdit, act, teamId, toast } = useTeam();
   const me = byId(view.myPlayerId);
   const modal = usePlayerModal();
   const [open, setOpen] = useState<{ id: string; tab: 'att' | 'res' } | null>(null);
-  if (!me) return <section className="view"><div className="empty-list">Bạn chưa có hồ sơ cầu thủ trong đội này.</div></section>;
+  const pwBtn = <ChangePasswordButton onDone={() => toast('Đã đổi mật khẩu')} />;
+  if (!me) return <section className="view"><div className="empty-list">Bạn chưa có hồ sơ cầu thủ trong đội này.<div style={{ marginTop: 12 }}>{pwBtn}</div></div></section>;
   const now = new Date(view.now);
   const today = todayVN(now);
   const se = playerSeason(seasonOf(view.matches), view.year, me.id);
@@ -48,6 +50,7 @@ export function MeView({ duesMonths }: { duesMonths: string[] }) {
           <div className="mehead-acts">
             <ViewCardButton p={me} team={view.team.name} label="Mở thẻ của tôi" kicker="Thẻ của tôi" className="btn sm card-btn" />
             <button type="button" className="btn primary sm" onClick={() => modal.open(me.id)}>{canEdit ? 'Sửa hồ sơ' : 'Cập nhật hồ sơ & chỉ số'}</button>
+            {pwBtn}
           </div>
           {view.myPendingEdit && <p className="note" style={{ gridColumn: '1/-1', margin: 0 }}><span className="chip le">Đang chờ duyệt</span> Bản cập nhật hồ sơ của bạn đang chờ đội trưởng duyệt.</p>}
         </div>

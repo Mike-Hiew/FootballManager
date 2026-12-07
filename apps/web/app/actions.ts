@@ -62,8 +62,8 @@ export async function resetAction(token: string, password: string) {
   return run(() => auth.resetPassword(token, password));
 }
 
-/** Đổi mật khẩu (bắt buộc sau khi ĐT/admin đặt hộ, hoặc tự đổi). */
-export async function changePasswordAction(input: { current?: string; password: string; confirm: string }) {
+/** Đổi mật khẩu của mình (bắt buộc sau khi ĐT/admin đặt hộ, hoặc tự đổi ở Của tôi). Không cần mật khẩu cũ. */
+export async function changePasswordAction(input: { password: string; confirm: string }) {
   return run(async () => {
     const s = await getSession();
     if (!s) throw unauthorized();
