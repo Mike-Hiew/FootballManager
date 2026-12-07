@@ -33,17 +33,17 @@ export function Tip({ text }: { text: string }) {
  * Modal render qua portal ra <body>: phần tử cha (.view) có filter/backdrop-filter sẽ tạo
  * containing block mới làm lệch position: fixed (BRD 10.2) — prototype cũng đặt overlay ở body.
  */
-export function Modal({ title, onClose, children, footer, tabs, wide }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; tabs?: React.ReactNode; wide?: number }) {
+export function Modal({ title, onClose, children, footer, tabs, wide, locked }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; tabs?: React.ReactNode; wide?: number; /** không cho đóng (bấm nền/Esc/nút Đóng) */ locked?: boolean }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
   return createPortal(
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <div className="overlay" onMouseDown={(e) => !locked && e.target === e.currentTarget && onClose()} onKeyDown={(e) => !locked && e.key === 'Escape' && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} style={wide ? { maxWidth: wide } : undefined}>
         <header>
           <div className="hrow" style={tabs ? undefined : { paddingBottom: 12 }}>
             <h3>{title}</h3>
-            <button type="button" className="btn ghost sm" onClick={onClose}>Đóng</button>
+            {!locked && <button type="button" className="btn ghost sm" onClick={onClose}>Đóng</button>}
           </div>
           {tabs}
         </header>

@@ -19,6 +19,8 @@ model User {
   passwordHash String
   role         String    @default("user") // user | admin
   lockedUntil  DateTime? @db.Timestamptz
+  /// mật khẩu do ĐT/admin đặt hộ → buộc đổi ở lần đăng nhập kế tiếp
+  mustChangePassword Boolean @default(false)
   disabledAt   DateTime? @db.Timestamptz
   lastTeamId   String?
   createdAt    DateTime  @default(now()) @db.Timestamptz

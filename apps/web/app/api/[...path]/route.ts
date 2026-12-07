@@ -8,7 +8,7 @@ import { autoPick, buildPlan, inferStats, seasonTable, teamSeason, type Ratings 
 import { assertSameOrigin, handle, json } from '@/server/http';
 import { requireUser, teamCtx, requireInsider } from '@/server/authz';
 import { destroySession, getSession } from '@/server/auth/session';
-import { notFound } from '@/server/errors';
+import { notFound, unauthorized } from '@/server/errors';
 import { now } from '@/server/clock';
 import * as auth from '@/server/services/auth';
 import * as team from '@/server/services/team';
@@ -57,6 +57,7 @@ const routes: Array<[string, H]> = [
   ['POST /auth/logout', async () => { await destroySession(); return { ok: true }; }],
   ['POST /auth/forgot', async ({ body }) => { await auth.forgotPassword(String((await body()).email ?? '')); return { ok: true }; }],
   ['POST /auth/reset', async ({ body }) => { const b = await body(); await auth.resetPassword(String(b.token), String(b.password)); return { ok: true }; }],
+  ['POST /auth/change-password', async ({ body }) => { const s = await getSession(); if (!s) throw unauthorized(); await auth.changePassword(s.user, s.sessionId, await body()); return { ok: true }; }],
   ['GET /me', async () => { const s = await getSession(); if (!s) return json({ user: null }, 401); return { user: s.user, ...(await auth.userHome(s.user.id, s.user.role)) }; }],
   ['GET /me/player', async ({ q }) => { const c = await tc(q.get('teamId') ?? ''); return { playerId: c.playerId, role: c.role }; }],
   ['GET /me/season', async ({ q }) => {
@@ -105,6 +106,7 @@ const routes: Array<[string, H]> = [
   ['GET /teams/:id/players', async ({ p }) => ({ players: (await teamView(await tc(p[0]))).players })],
   ['POST /teams/:id/players', async ({ p, body }) => player.createPlayer(await tc(p[0]), await body())],
   ['PATCH /players/:id', async ({ p, body }) => player.updatePlayer(await tc(await teamOf.player(p[0])), p[0], await body())],
+  ['POST /players/:id/password', async ({ p, body }) => { const b = await body(); return player.setMemberPassword(await tc(await teamOf.player(p[0])), p[0], b.password == null ? null : String(b.password)); }],
   ['DELETE /players/:id', async ({ p }) => player.removePlayer(await tc(await teamOf.player(p[0])), p[0])],
   ['POST /players/:id/edit-request', async ({ p, body }) => { await player.submitProfileEdit(await tc(await teamOf.player(p[0])), await body()); return { ok: true }; }],
   ['POST /stats/infer', async ({ body }) => { const b = await body(); return { stats: inferStats((b.ratings ?? {}) as Ratings, String(b.foot ?? 'Phải')) }; }],

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { prisma } from '@san7/db';
-import { addMonths, averageStats, currentMonth, payTypeSchema, profileSchema } from '@san7/core';
+import { addMonths, averageStats, currentMonth, passwordSchema, payTypeSchema, profileSchema } from '@san7/core';
+import { hashPassword } from '../auth/password';
+import { tempPassword } from '../auth/tokens';
 import { type Ctx, requireManager } from '../authz';
 import { audit } from '../audit';
 import { forbidden, invalid, notFound, zodMessage } from '../errors';
@@ -120,6 +122,34 @@ export async function removePlayer(ctx: Ctx, playerId: string) {
     await audit(tx, ctx, hasHistory ? 'player.leave' : 'player.delete', 'player', playerId, p, null);
   });
   return { soft: hasHistory };
+}
+
+/**
+ * ĐT đặt lại mật khẩu cho thành viên có tài khoản: dùng mật khẩu ĐT nhập (hoặc sinh ngẫu nhiên),
+ * đăng xuất mọi phiên của người đó và buộc họ đổi mật khẩu ở lần đăng nhập kế tiếp.
+ */
+export async function setMemberPassword(ctx: Ctx, playerId: string, password?: string | null) {
+  requireManager(ctx);
+  const p = await prisma.player.findFirst({ where: { id: playerId, teamId: ctx.teamId, status: 'active' }, include: { user: { select: { id: true, role: true } } } });
+  if (!p) throw notFound('Không tìm thấy cầu thủ');
+  if (!p.user) throw invalid('Cầu thủ này chưa có tài khoản');
+  if (p.user.id === ctx.user.id) throw invalid('Hãy tự đổi mật khẩu của bạn');
+  if (p.user.role === 'admin') throw forbidden('Không thể đặt lại mật khẩu quản trị viên');
+  if (ctx.role !== 'admin') {
+    const cap = await prisma.teamCaptain.findFirst({ where: { userId: p.user.id }, select: { teamId: true } });
+    if (cap) throw forbidden('Không thể đặt lại mật khẩu của đội trưởng khác');
+  }
+  const v = passwordSchema.safeParse(password?.trim() || tempPassword());
+  if (!v.success) throw invalid(zodMessage(v.error));
+  const pw = v.data;
+  const userId = p.user.id;
+  const passwordHash = await hashPassword(pw);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { passwordHash, mustChangePassword: true, lockedUntil: null } });
+    await tx.session.deleteMany({ where: { userId } });
+    await audit(tx, ctx, 'user.password_reset', 'player', playerId, null, null);
+  });
+  return { password: pw };
 }
 
 /** Thành viên tự sửa hồ sơ → bản chờ duyệt, ghi đè bản chờ cũ (BRD 3.5). */

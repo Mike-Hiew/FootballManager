@@ -14,6 +14,8 @@ export interface SessionUser {
   phone: string;
   email: string | null;
   role: string;
+  /** phải đổi mật khẩu do ĐT/admin đặt hộ */
+  mustChangePassword?: boolean;
 }
 
 export async function createSession(userId: string, currentTeamId?: string | null) {
@@ -38,7 +40,7 @@ export const getSession = cache(async (): Promise<{ user: SessionUser; sessionId
   const id = sha256(token);
   const s = await prisma.session.findUnique({
     where: { id },
-    include: { user: { select: { id: true, name: true, phone: true, email: true, role: true, disabledAt: true } } },
+    include: { user: { select: { id: true, name: true, phone: true, email: true, role: true, mustChangePassword: true, disabledAt: true } } },
   });
   const t = now();
   if (!s || s.expiresAt <= t || s.user.disabledAt) {

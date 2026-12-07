@@ -13,6 +13,7 @@ import { ResultPopup } from '@/components/matches/ResultPopup';
 import { PushAsk } from '@/components/Pwa';
 import { HonorPopup } from '@/components/honors/HonorsView';
 import { RemindersPopup } from '@/components/RemindersPopup';
+import { ForceChangePassword } from '@/components/ChangePassword';
 
 export async function generateMetadata({ params }: { params: Promise<{ teamId: string }> }): Promise<Metadata> {
   const { teamId } = await params;
@@ -40,6 +41,7 @@ export default async function TeamLayout({ params, children }: { params: Promise
   ]);
   if (ctx.role !== 'guest') await rememberTeam(teamId);
   const visit = ctx.role === 'guest';
+  const mustChange = !!ctx.user.mustChangePassword;
   const tabs = [...allowedViews(ctx.role, !!ctx.playerId).filter((v) => v !== 'tran-toi'), 'kham-pha', ...(ctx.user.role === 'admin' ? ['he-thong'] : [])];
   return (
     <TeamProvider view={view}>
@@ -63,10 +65,11 @@ export default async function TeamLayout({ params, children }: { params: Promise
         </Header>
       </div>
       <TooltipLayer />
-      <ResultPopup />
-      {!visit && <HonorPopup />}
-      {!visit && <RemindersPopup />}
-      {!visit && <PushAsk />}
+      {!mustChange && <ResultPopup />}
+      {mustChange && <ForceChangePassword />}
+      {!visit && !mustChange && <HonorPopup />}
+      {!visit && !mustChange && <RemindersPopup />}
+      {!visit && !mustChange && <PushAsk />}
       <FormulaPopover />
     </TeamProvider>
   );

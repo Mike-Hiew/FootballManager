@@ -61,7 +61,7 @@ export async function setUserDisabled(user: SessionUser, userId: string, disable
 export async function resetUserPassword(user: SessionUser, userId: string) {
   requireAdmin(user);
   const temp = newToken().slice(0, 10);
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(temp), lockedUntil: null } });
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(temp), lockedUntil: null, mustChangePassword: true } });
   await prisma.session.deleteMany({ where: { userId } });
   return temp;
 }

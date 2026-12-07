@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { inferStats, type Foot, type Ratings, type Stats } from '@san7/core';
 import { run } from '@/server/result';
 import { requireUser, teamCtx } from '@/server/authz';
-import { destroySession, rememberTeam } from '@/server/auth/session';
+import { destroySession, getSession, rememberTeam } from '@/server/auth/session';
 import * as auth from '@/server/services/auth';
 import * as team from '@/server/services/team';
 import * as join from '@/server/services/join';
@@ -26,6 +26,7 @@ import * as admin from '@/server/services/admin';
 import { listNotifications, markAllRead, markRemindersSeen } from '@/server/services/notify';
 import { dispatchOutbox, saveSubscription } from '@/server/services/push';
 import { now } from '@/server/clock';
+import { unauthorized } from '@/server/errors';
 import { prisma } from '@san7/db';
 
 const refresh = (teamId: string) => revalidatePath(`/t/${teamId}`, 'layout');
@@ -59,6 +60,17 @@ export async function forgotAction(email: string) {
 }
 export async function resetAction(token: string, password: string) {
   return run(() => auth.resetPassword(token, password));
+}
+
+/** Đổi mật khẩu (bắt buộc sau khi ĐT/admin đặt hộ, hoặc tự đổi). */
+export async function changePasswordAction(input: { current?: string; password: string; confirm: string }) {
+  return run(async () => {
+    const s = await getSession();
+    if (!s) throw unauthorized();
+    await auth.changePassword(s.user, s.sessionId, input);
+    revalidatePath('/', 'layout');
+    return null;
+  });
 }
 
 /* ---------- Đội ---------- */
@@ -111,6 +123,9 @@ export async function savePlayerAction(teamId: string, playerId: string | null, 
     () => inTeam(teamId, (c) => (playerId ? player.updatePlayer(c, playerId, input) : player.createPlayer(c, input)).then((r) => ({ id: r.player.id, warning: r.warning }))),
     (d) => d.warning,
   );
+}
+export async function setMemberPasswordAction(teamId: string, playerId: string, password?: string | null) {
+  return run(() => inTeam(teamId, (c) => player.setMemberPassword(c, playerId, password)));
 }
 export async function removePlayerAction(teamId: string, playerId: string) {
   return run(() => inTeam(teamId, (c) => player.removePlayer(c, playerId)));

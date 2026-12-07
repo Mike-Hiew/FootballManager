@@ -9,3 +9,9 @@ export function inviteCode(): string {
   const b = randomBytes(6);
   return Array.from(b, (x) => ALPHA[x % ALPHA.length]).join('');
 }
+
+const EASY = 'abcdefghjkmnpqrstuvwxyz23456789';
+/** Mật khẩu tạm 8 ký tự dễ đọc (bỏ 0/o, 1/l/i) để ĐT đọc/nhắn cho thành viên. */
+export function tempPassword(): string {
+  return Array.from(randomBytes(8), (x) => EASY[x % EASY.length]).join('');
+}

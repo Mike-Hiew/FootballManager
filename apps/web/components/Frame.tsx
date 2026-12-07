@@ -5,6 +5,7 @@ import { countApprovals, myTeams } from '@/server/services/view';
 import { allowedViews, roleIn } from '@/server/authz';
 import { Header } from './Header';
 import { TooltipLayer } from './Overlays';
+import { ForceChangePassword } from './ChangePassword';
 
 /** Khung trang ngoài đội (Khám phá, Hệ thống). */
 export async function Frame({ active, children }: { active: string; children: React.ReactNode }) {
@@ -43,6 +44,7 @@ export async function Frame({ active, children }: { active: string; children: Re
         {children}
       </Header>
       <TooltipLayer />
+      {s.user.mustChangePassword && <ForceChangePassword />}
     </div>
   );
 }

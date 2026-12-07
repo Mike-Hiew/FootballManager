@@ -12,6 +12,7 @@ import { XOverlay } from '../v2/XOverlay';
 import { Locker } from '../locker/Locker';
 import { lineCls } from '@/lib/pos';
 import { PlayerModal, blankPlayer, type PlayerDraft } from './PlayerModal';
+import { SetMemberPasswordButton } from '../ChangePassword';
 import { removePlayerAction, savePlayerAction, submitProfileEditAction, requestStatReviewAction, requestStatReviewManyAction, remindUpdateStatsAction } from '@/app/actions';
 import type { MatchDTO, PlayerDTO } from '@/lib/types';
 
@@ -62,6 +63,7 @@ export function usePlayerModal() {
               {p.hasAccount && p.id !== view.myPlayerId && (
                 <button type="button" className="btn sm" onClick={() => act(() => remindUpdateStatsAction(teamId, p.id), `Đã nhắc ${shortName(p)} cập nhật chỉ số`)}>Nhắc cập nhật chỉ số</button>
               )}
+              {p.hasAccount && p.id !== view.myPlayerId && <SetMemberPasswordButton teamId={teamId} playerId={p.id} name={shortName(p)} />}
             </>
           ) : undefined
         }
