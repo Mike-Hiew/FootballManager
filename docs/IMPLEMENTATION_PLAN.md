@@ -118,7 +118,7 @@ Song song hoá được: sau khi P1 xong schema, PR 2.1 (`core` thuần) có th�
 
 - **Phạm vi** (`server/auth`):
   - `core/text.ts`: `normPhone` (bỏ ký tự không phải số, `84…` → `0…`), `normEmail`, `normName` (bỏ dấu, `đ→d`, thường, chỉ a–z0–9), `initials`. Test bảng ví dụ.
-  - Mật khẩu argon2id (`@node-rs/argon2`); session kiểu Lucia: token 32 byte, lưu SHA-256 trong `sessions`, cookie httpOnly + `SameSite=Lax` + `Secure`, gia hạn trượt 30 ngày, nhớ `currentTeamId`.
+  - Mật khẩu argon2id (`@node-rs/argon2`); session kiểu Lucia: token 32 byte, lưu SHA-256 trong `sessions`, cookie httpOnly + `SameSite=Lax` + `Secure`, gia hạn trượt 90 ngày, nhớ `currentTeamId`.
   - Khoá đăng nhập: `login_attempts`, sai 5 lần/15 phút → `lockedUntil = now + 15'`.
   - CSRF: Server Action đã có kiểm tra Origin; Route Handler mutation kiểm `Origin`/`Sec-Fetch-Site` + header tuỳ chỉnh.
   - API: `POST /auth/register` (bước 1), `POST /auth/login`, `POST /auth/logout`, `GET /me`, `POST /auth/forgot` + `POST /auth/reset` (email, token 1 giờ, gửi qua Resend/SMTP — phase 1 có thể log link ra console ở staging).

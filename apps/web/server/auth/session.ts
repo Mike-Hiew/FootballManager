@@ -6,7 +6,7 @@ import { now } from '../clock';
 
 export const SESSION_COOKIE = 'san7_session';
 const DAY = 864e5;
-const TTL = 30 * DAY;
+const TTL = 90 * DAY;
 
 export interface SessionUser {
   id: string;
@@ -32,7 +32,7 @@ export async function createSession(userId: string, currentTeamId?: string | nul
   });
 }
 
-/** Đọc phiên từ cookie; gia hạn trượt khi còn < 15 ngày. Cache theo request. */
+/** Đọc phiên từ cookie; gia hạn trượt khi còn < 45 ngày. Cache theo request. */
 export const getSession = cache(async (): Promise<{ user: SessionUser; sessionId: string; currentTeamId: string | null } | null> => {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;

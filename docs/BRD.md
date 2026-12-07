@@ -148,7 +148,7 @@ Người đã có tài khoản (ví dụ đang là thành viên đội khác) v�
 
 - Đăng nhập bằng SĐT hoặc email + mật khẩu. Sai 5 lần trong 15 phút → khoá 15 phút.
 - Sau đăng nhập: 0 đội + có đơn chờ → màn Chờ duyệt; 0 đội, không đơn → màn Chưa có đội (Tạo đội / Khám phá); ≥ 1 đội → vào đội gần nhất, header có dropdown đổi đội. Admin thấy mọi đội.
-- Phiên lưu 30 ngày, nhớ đội đang chọn.
+- Phiên lưu 90 ngày (gia hạn trượt), nhớ đội đang chọn.
 - Quên mật khẩu: phase 1 qua email; phase 2 qua SMS OTP.
 
 ### 3.5 Thành viên cập nhật hồ sơ
