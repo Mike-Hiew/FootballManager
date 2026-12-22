@@ -104,8 +104,11 @@ function InfoTab({ m, onCreated }: { m: MatchDTO | undefined; onCreated: (id: st
   );
 }
 
+type AttFilter = 'all' | 'di' | 'nghi' | 'none';
+
 function AttTab({ m }: { m: MatchDTO }) {
   const { view, players, canEdit, act, teamId } = useTeam();
+  const [filter, setFilter] = useState<AttFilter>('all');
   const today = todayVN(new Date(view.now));
   const settled = isSettled(m, today);
   const open = m.voteState === 'open' && !settled;
@@ -114,6 +117,9 @@ function AttTab({ m }: { m: MatchDTO }) {
   const st = (id: string) => m.attendance[id]?.status;
   const di = ps.filter((p) => st(p.id) === 'di');
   const ng = ps.filter((p) => st(p.id) === 'nghi');
+  const none = ps.filter((p) => !st(p.id));
+  const shown = filter === 'di' ? di : filter === 'nghi' ? ng : filter === 'none' ? none : ps;
+  const filters: Array<[AttFilter, string, number]> = [['all', 'Tất cả', ps.length], ['di', 'Đi', di.length], ['nghi', 'Nghỉ', ng.length], ['none', 'Chưa trả lời', none.length]];
   const internal = isInternal(m);
   const le = internal ? di : di.filter((p) => p.payType === 'le');
   const paid = le.filter((p) => m.attendance[p.id]?.lePaid);
@@ -141,8 +147,16 @@ function AttTab({ m }: { m: MatchDTO }) {
         {!canEdit && meId && <span className="hint" style={{ margin: 0, flexBasis: '100%' }}>{open ? 'Chọn Đi hoặc Nghỉ ở dòng của bạn.' : 'Vote đang đóng. Cần đổi thì báo đội trưởng.'}</span>}
       </div>
       {internal && <div style={{ marginTop: 10 }}><SplitBox key={`${m.id}:${di.length}`} m={m} /></div>}
+      {ps.length > 0 && (
+        <div className="seg attfilter" role="group" aria-label="Lọc điểm danh" style={{ marginTop: 10 }}>
+          {filters.map(([k, label, n]) => (
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label} ({n})</button>
+          ))}
+        </div>
+      )}
       <div style={{ marginTop: 8 }}>
-        {ps.length ? ps.map((p) => {
+        {ps.length && !shown.length ? <div className="empty-list">{filter === 'di' ? 'Chưa ai chọn Đi.' : filter === 'nghi' ? 'Chưa ai báo Nghỉ.' : 'Ai cũng đã trả lời.'}</div> : null}
+        {ps.length ? shown.map((p) => {
           const a = m.attendance[p.id];
           const mine = p.id === meId;
           const can = canEdit || (mine && open);
