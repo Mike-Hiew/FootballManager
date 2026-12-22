@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { CAPTAIN, MEMBER, hydrated, login, logout } from './helpers';
+import { CAPTAIN, MEMBER, closeReminders, hydrated, login, logout } from './helpers';
 
 test('11.1 #8 — thành viên chưa vote thấy viền nhấp nháy + "✓ Tôi đi"; bấm xong số Đi tăng ngay', async ({ page }) => {
   await login(page, MEMBER);
   await page.goto('/t/t-domdom/doi');
   await hydrated(page);
+  // test khác có thể vừa nhắc thành viên này → popup "Đội trưởng nhắc bạn" che nút
+  await closeReminders(page);
   const box = page.locator('.nxb');
   await expect(box).toHaveClass(/need/);
   // aria-label của khối điểm danh luôn là số thật (số lớn có hiệu ứng đếm từ 0)
