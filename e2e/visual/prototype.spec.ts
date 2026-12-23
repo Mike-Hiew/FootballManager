@@ -32,7 +32,8 @@ const VIEWS: View[] = [
   // số thông báo / việc chờ duyệt, đợt chấm chỉ số đang mở, khai báo bàn thắng. Nhắc chấm chỉ số của app không so.
   { name: 'doi', proto: 'doi', app: '/t/t-domdom/doi', hide: '.stat-remind', budget: { 1920: 0.09, 1440: 0.1, 1024: 0.11, 390: 0.12 } },
   // Thẻ "Bạn chưa điểm danh" + khoản phải đóng của prototype phụ thuộc dữ liệu demo
-  { name: 'toi', proto: 'toi', app: '/t/t-domdom/toi', budget: { 1440: 0.08, 1024: 0.09, 390: 0.1 } },
+  // 390: +1% cho nút Đổi mật khẩu (không có trong prototype)
+  { name: 'toi', proto: 'toi', app: '/t/t-domdom/toi', budget: { 1440: 0.08, 1024: 0.09, 390: 0.11 } },
   // 390: thanh công cụ chiến thuật xuống dòng khác (app thêm nút Chia sẻ đội hình trên cùng hàng với Xếp tự động)
   { name: 'chien-thuat', proto: 'chien-thuat', app: '/t/t-domdom/chien-thuat', budget: { 390: 0.12 } },
   // Ngưỡng "đủ người" mặc định 9 → thêm dòng "Thiếu 2 người" trên mobile
@@ -48,7 +49,7 @@ const VIEWS: View[] = [
   { name: 'kham-pha', proto: 'kham-pha', app: '/kham-pha', budget: { 390: 0.08 } },
   { name: 'he-thong', proto: 'he-thong', app: '/he-thong', who: 'admin', budget: { 1024: 0.12, 390: 0.11 } },
   {
-    name: 'modal-cau-thu', proto: 'cau-thu', app: '/t/t-domdom/cau-thu', budget: { 1024: 0.075 },
+    name: 'modal-cau-thu', proto: 'cau-thu', app: '/t/t-domdom/cau-thu', budget: { 1920: 0.07, 1024: 0.075 }, // 1920: nút Đặt lại mật khẩu
     // Thẻ cầu thủ v2: chạm để lật, mặt sau có nút "Mở hồ sơ"
     prep: async (p) => {
       const card = p.locator('.pcard', { has: p.locator('.who b', { hasText: 'Khánh Mười' }) }).first();
@@ -58,7 +59,7 @@ const VIEWS: View[] = [
     },
   },
   {
-    name: 'modal-tran', proto: 'lich', app: '/t/t-domdom/lich', budget: { 390: 0.08 },
+    name: 'modal-tran', proto: 'lich', app: '/t/t-domdom/lich', budget: { 1024: 0.07, 390: 0.08 }, // 1024: hàng lọc Đi/Nghỉ
     prep: async (p) => openModal(p, p.locator('.mcard', { hasText: 'Hoàng Mai Stars' }).first()),
   },
 ];
