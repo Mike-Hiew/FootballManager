@@ -34,8 +34,8 @@ describe('Đá nội bộ (BRD 15)', () => {
     await expectStatus(internal.setSides(cap, m.id, { a: [...s.a, s.b[0]], b: s.b }), 422);
     await internal.setSides(cap, m.id, { a: [...s.a, s.b[0]], b: s.b.slice(1) });
 
-    // người đổi sang Nghỉ thì rời đội
-    const gone = s.b[1];
+    // người đổi sang Nghỉ thì rời đội (không lấy p1/p2 — bước sau còn xếp tay 2 người này)
+    const gone = s.b.slice(1).find((id) => id !== 'p1' && id !== 'p2')!;
     await match.setAttendance(cap, m.id, gone, { status: 'nghi' });
     const v = await teamView(cap);
     const dto = v.matches.find((x) => x.id === m.id)!;
