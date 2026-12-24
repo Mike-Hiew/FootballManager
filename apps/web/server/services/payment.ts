@@ -8,6 +8,7 @@ import { captainUserIds, emit } from './notify';
 import { effectivePayType } from './player';
 import { syncDues, syncLe } from './fund';
 import { internalShares } from './internal';
+import { hasSheet, requireNoSheet } from './sheet';
 
 /**
  * Yêu cầu đóng tiền: ĐT gửi yêu cầu đóng quỹ tháng (người Quỹ) hoặc trả tiền một trận (người Đá lẻ có Đi).
@@ -91,6 +92,7 @@ const duesSchema = z.object({
 /** ĐT yêu cầu đóng quỹ một tháng (số tiền = mức quỹ tháng hiện tại). Gửi lại cho tháng đã có thì cập nhật và báo lại. */
 export async function requestDues(ctx: Ctx, raw: unknown) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const p = duesSchema.safeParse(raw);
   if (!p.success) throw invalid(zodMessage(p.error));
   const { month } = p.data;
@@ -112,6 +114,7 @@ export async function requestDues(ctx: Ctx, raw: unknown) {
 /** Sau khi nhập tỉ số, ĐT chốt tiền đá lẻ trận đó (ghi vào match.fee) và báo người đá lẻ có Đi. */
 export async function requestLe(ctx: Ctx, matchId: string, raw: unknown) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const p = z.object({ amount: moneySchema.refine((n) => n > 0, 'Nhập số tiền') }).safeParse(raw);
   if (!p.success) throw invalid(zodMessage(p.error));
   const { amount } = p.data;
@@ -137,6 +140,7 @@ export async function requestLe(ctx: Ctx, matchId: string, raw: unknown) {
 /** ĐT nhắc lại người chưa đóng (bỏ qua người đã báo đóng, đang chờ xác nhận). */
 export async function remindRequest(ctx: Ctx, requestId: string): Promise<number> {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const r = await prisma.paymentRequest.findFirst({ where: { id: requestId, teamId: ctx.teamId } });
   if (!r) throw notFound('Không tìm thấy yêu cầu');
   return prisma.$transaction(async (tx) => {
@@ -148,6 +152,7 @@ export async function remindRequest(ctx: Ctx, requestId: string): Promise<number
 /** Thành viên báo "Tôi đã đóng" → báo ĐT. Bị ĐT báo chưa nhận thì báo lại được. */
 export async function declarePaid(ctx: Ctx, requestId: string) {
   if (!ctx.playerId) throw forbidden('Bạn không phải thành viên đội này');
+  await requireNoSheet(ctx.teamId);
   const r = await prisma.paymentRequest.findFirst({ where: { id: requestId, teamId: ctx.teamId } });
   if (!r) throw notFound('Không tìm thấy yêu cầu');
   const owed = await owedOf(prisma, r);
@@ -184,6 +189,7 @@ async function markPaid(tx: Db, r: Req, playerId: string) {
 /** ĐT xác nhận đã nhận tiền (ghi sổ) hoặc báo chưa nhận; báo lại cho người đóng. */
 export async function decidePayment(ctx: Ctx, requestId: string, playerId: string, ok: boolean) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const n = await prisma.paymentNotice.findFirst({
     where: { requestId, playerId, status: 'pending', request: { teamId: ctx.teamId } },
     include: { request: true, player: true },
@@ -218,7 +224,7 @@ export interface MyPayment { id: string; kind: 'dues' | 'le'; label: string; amo
 
 /** Khoản người đang xem còn phải đóng (thẻ nhắc ở Đội / Của tôi). */
 export async function myPayments(ctx: Ctx): Promise<MyPayment[]> {
-  if (!ctx.playerId) return [];
+  if (!ctx.playerId || (await hasSheet(ctx.teamId))) return [];
   const reqs = await prisma.paymentRequest.findMany({
     where: { teamId: ctx.teamId, OR: [{ kind: 'le' }, { kind: 'dues', key: { lte: currentMonth(ctx.now) } }] },
     include: { notices: { where: { playerId: ctx.playerId } } },
@@ -265,6 +271,7 @@ export async function openRequests(ctx: Ctx): Promise<RequestRow[]> {
 
 /** Báo đóng chờ ĐT xác nhận (tab Duyệt). */
 export async function pendingNotices(teamId: string) {
+  if (await hasSheet(teamId)) return [];
   const ns = await prisma.paymentNotice.findMany({
     where: { status: 'pending', request: { teamId } },
     include: { request: true },
@@ -287,7 +294,8 @@ export async function autoRemind(now: Date): Promise<number> {
     where: {
       createdAt: { gte: new Date(now.getTime() - AUTO_REMIND_MAX_AGE_MS) },
       OR: [{ remindedAt: null }, { remindedAt: { lte: new Date(now.getTime() - AUTO_REMIND_MS) } }],
-      team: { hidden: false },
+      // đội dùng Google Sheet làm sổ gốc: nợ trong app không còn đúng, không tự nhắc
+      team: { hidden: false, OR: [{ fundSheet: null }, { fundSheet: { syncedAt: null } }] },
     },
   });
   let sent = 0;

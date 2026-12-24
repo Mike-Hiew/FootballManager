@@ -17,6 +17,7 @@ import * as postmatch from '@/server/services/postmatch';
 import * as statreview from '@/server/services/statreview';
 import * as mvp from '@/server/services/mvp';
 import * as fund from '@/server/services/fund';
+import * as sheet from '@/server/services/sheet';
 import * as internal from '@/server/services/internal';
 import * as payment from '@/server/services/payment';
 import * as tactics from '@/server/services/tactics';
@@ -250,6 +251,14 @@ export async function updateEntryAction(teamId: string, entryId: string, input: 
 }
 export async function deleteEntryAction(teamId: string, entryId: string) {
   return run(() => inTeam(teamId, (c) => fund.deleteManualEntry(c, entryId).then(() => null)));
+}
+
+/* ---------- Google Sheet là sổ gốc ---------- */
+export async function connectSheetAction(teamId: string) {
+  return run(() => inTeam(teamId, (c) => sheet.connectSheet(c)));
+}
+export async function disconnectSheetAction(teamId: string) {
+  return run(() => inTeam(teamId, (c) => sheet.disconnectSheet(c).then(() => null)));
 }
 
 /* ---------- Thông báo ---------- */

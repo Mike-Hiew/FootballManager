@@ -8,6 +8,7 @@ import { audit } from '../audit';
 import { invalid, notFound, zodMessage } from '../errors';
 import { effectivePayType } from './player';
 import { openRequests, settleNotices } from './payment';
+import { requireNoSheet, sheetView } from './sheet';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -84,6 +85,7 @@ export async function setDuesReminder(ctx: Ctx, on: boolean) {
 /** Bật/tắt ✓ đã đóng quỹ tháng (chỉ ĐT). Lưu số tiền tại lúc đóng. */
 export async function setDues(ctx: Ctx, month: string, playerId: string, paid: boolean) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   if (!/^\d{4}-\d{2}$/.test(month)) throw invalid('Tháng không hợp lệ');
   const [team, player] = await Promise.all([
     prisma.team.findUniqueOrThrow({ where: { id: ctx.teamId }, select: { monthlyFee: true } }),
@@ -107,6 +109,7 @@ export async function setDues(ctx: Ctx, month: string, playerId: string, paid: b
 /** Đánh dấu đã trả đá lẻ: chỉ người đá lẻ có trạng thái Đi (BRD 7.4). */
 export async function setLePaid(ctx: Ctx, matchId: string, playerId: string, paid: boolean) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const m = await prisma.match.findFirst({ where: { id: matchId, teamId: ctx.teamId, deletedAt: null } });
   if (!m) throw notFound('Không tìm thấy trận');
   const [a, player] = await Promise.all([
@@ -132,6 +135,7 @@ const manualSchema = z.object({
 
 export async function addManualEntry(ctx: Ctx, raw: unknown) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const p = manualSchema.safeParse(raw);
   if (!p.success) throw invalid(zodMessage(p.error));
   const d = p.data;
@@ -148,6 +152,7 @@ export async function addManualEntry(ctx: Ctx, raw: unknown) {
 /** ĐT sửa khoản ghi tay (khoản tự sinh sửa ở dữ liệu gốc: trận, đóng quỹ…). */
 export async function updateManualEntry(ctx: Ctx, entryId: string, raw: unknown) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const p = manualSchema.safeParse(raw);
   if (!p.success) throw invalid(zodMessage(p.error));
   const d = p.data;
@@ -162,6 +167,7 @@ export async function updateManualEntry(ctx: Ctx, entryId: string, raw: unknown)
 /** Chỉ khoản ghi tay xoá được; xoá mềm + nhật ký người xoá (BRD 7.2). */
 export async function deleteManualEntry(ctx: Ctx, entryId: string) {
   requireManager(ctx);
+  await requireNoSheet(ctx.teamId);
   const e = await prisma.fundEntry.findFirst({ where: { id: entryId, teamId: ctx.teamId, deletedAt: null } });
   if (!e) throw notFound('Không tìm thấy khoản thu chi');
   if (e.source !== 'manual') throw invalid('Khoản tự sinh không xoá tay được');
@@ -174,7 +180,8 @@ export async function fundView(ctx: Ctx) {
   requireInsider(ctx);
   const month = currentMonth(ctx.now);
   const today = todayVN(ctx.now);
-  const [team, entries, dues, players, matches] = await Promise.all([
+  const [sheet, team, entries, dues, players, matches] = await Promise.all([
+    sheetView(ctx),
     prisma.team.findUniqueOrThrow({ where: { id: ctx.teamId }, select: { monthlyFee: true, perMatchFee: true, duesReminder: true } }),
     prisma.fundEntry.findMany({ where: { teamId: ctx.teamId, deletedAt: null } }),
     prisma.duesPayment.findMany({ where: { teamId: ctx.teamId } }),
@@ -202,6 +209,7 @@ export async function fundView(ctx: Ctx) {
   });
   return {
     ...team,
+    sheet,
     month,
     requests: canManage(ctx.role) ? await openRequests(ctx) : [],
     entries: sortLedger(entries).map((e) => ({ id: e.id, date: e.date, amount: e.amount, source: e.source, note: e.note })),

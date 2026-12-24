@@ -55,6 +55,12 @@ DATABASE_URL="<direct-url>" pnpm db:create-admin --phone 0901234567 --name "Họ
 - Code: Vercel → Deployments → Promote bản trước.
 - Dữ liệu: Neon point-in-time restore (giữ ≥ 14 ngày). Migration mới nên chỉ thêm cột/bảng để bản code cũ vẫn chạy được.
 
+## Google Sheet là sổ gốc thu chi
+
+- Đội trưởng vào tab Quỹ, mục "Sổ gốc trên Google Sheet", bấm **Nối Google Sheet** rồi dán đoạn mã vào Apps Script của sheet và chạy hàm `caiDat`.
+- Apps Script gọi `POST /api/sheet-sync` khi sheet đổi (và mỗi 5 phút). Đoạn đọc sheet: `packages/core/src/sheet.ts`; số dư tính lại phải khớp ô Số dư ở trang Tổng quan, nếu không app giữ bản cũ và báo lỗi cho đội trưởng.
+- Khi đang nối: app không cho ghi tiền, không tự nhắc nợ. Ngắt kết nối thì dùng lại dữ liệu quỹ cũ của app.
+
 ## Job tick
 
 - Scheduler chính: cron-job.org mỗi 5 phút, header `Authorization: Bearer <CRON_SECRET>`.

@@ -5,9 +5,13 @@ import { FUND_SOURCE_LABEL, addMonths, dm, monthFlow, monthLabel, money, recentM
 import { useTeam } from './TeamContext';
 import { Avatar } from './ui';
 import { MatchModal } from './matches/MatchModal';
+import { SheetConnect, SheetFund } from './SheetFund';
+import type { SheetView } from '@/server/services/sheet';
 import { addEntryAction, deleteEntryAction, updateEntryAction, remindPaymentAction, requestDuesAction, setDuesAction, setDuesReminderAction, setFeesAction, setPayTypeAction } from '@/app/actions';
 
 export interface FundData {
+  /** sổ gốc trên Google Sheet (null = quỹ ghi trên app) */
+  sheet: SheetView | null;
   monthlyFee: number;
   perMatchFee: number;
   duesReminder: boolean;
@@ -63,8 +67,23 @@ function PayRequests({ data }: { data: FundData }) {
   );
 }
 
-/** Tab Quỹ đội (BRD 7.3): thành viên chỉ đọc, khách không thấy. */
+/** Tab Quỹ: đã nối Google Sheet thì hiện số liệu của sheet, chưa nối thì dùng sổ của app. */
 export function FundView({ data }: { data: FundData }) {
+  const { canEdit } = useTeam();
+  if (!data.sheet?.book) return <AppFund data={data} />;
+  return (
+    <section className="view">
+      <div style={{ display: 'grid', gap: 16 }}>
+        <h2 className="vt">Quỹ đội</h2>
+        <SheetFund sheet={data.sheet} />
+        {canEdit && <SheetConnect sheet={data.sheet} />}
+      </div>
+    </section>
+  );
+}
+
+/** Sổ quỹ ghi trên app (BRD 7.3): thành viên chỉ đọc, khách không thấy. */
+function AppFund({ data }: { data: FundData }) {
   const { view, players, nameOf, canEdit, act, teamId, matchById } = useTeam();
   const [kind, setKind] = useState<'in' | 'out'>('out');
   const [openMatch, setOpenMatch] = useState<string | null>(null);
@@ -177,6 +196,8 @@ export function FundView({ data }: { data: FundData }) {
         </div>
 
         {canEdit && <PaySwitch />}
+
+        {canEdit && <SheetConnect sheet={data.sheet} />}
 
         <div className="panel">
           <h3 className="st">Sổ thu chi</h3>

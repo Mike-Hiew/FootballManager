@@ -84,7 +84,7 @@ export async function tick(now: Date): Promise<TickResult> {
     // 4. Nhắc đóng quỹ ngày 5
     const month = currentMonth(now);
     if (today.endsWith('-05') && hhmm >= '09:00') {
-      const teams = await prisma.team.findMany({ where: { duesReminder: true, hidden: false }, select: { id: true } });
+      const teams = await prisma.team.findMany({ where: { duesReminder: true, hidden: false, OR: [{ fundSheet: null }, { fundSheet: { syncedAt: null } }] }, select: { id: true } });
       for (const t of teams) {
         if (!(await once('dues', `${t.id}:${month}`))) continue;
         const [players, paid] = await Promise.all([

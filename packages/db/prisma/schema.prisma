@@ -120,6 +120,7 @@ model Team {
   joinRequests JoinRequest[]
   matches      Match[]
   fundEntries  FundEntry[]
+  fundSheet    FundSheet?
   dues         DuesPayment[]
   snapshots    SeasonSnapshot[]
   payRequests  PaymentRequest[]
@@ -386,6 +387,20 @@ model FundEntry {
   @@unique([teamId, source, sourceKey])
   @@index([teamId, date])
   @@map("fund_entries")
+}
+
+/// Sổ gốc thu chi trên Google Sheet: Apps Script trong sheet gửi số liệu về, app chỉ đọc
+model FundSheet {
+  teamId      String    @id
+  tokenHash   String    @unique // sha256 của mã trong Apps Script
+  data        Json? // SheetBook (packages/core/src/sheet.ts), đơn vị nghìn đồng
+  error       String? // lỗi đọc sheet của lần gửi gần nhất
+  syncedAt    DateTime? @db.Timestamptz // lần gần nhất đọc được sheet
+  createdById String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+  team        Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@map("fund_sheets")
 }
 
 model Notification {
